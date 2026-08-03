@@ -1,0 +1,43 @@
+# docker-compose.yml
+
+version: '3.8'
+
+services:
+  db:
+    image: mongo:6.0
+    container_name: popmarket_db
+    restart: always
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - '27017:27017'
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: popmarket_server
+    restart: always
+    env_file:
+      - .env # contains JWT_SECRET, STRIPE_*, etc.
+    environment:
+      - MONGO_URI=mongodb://db:27017/popmarket
+      - NODE_ENV=production
+    depends_on:
+      - db
+    ports:
+      - '5000:5000'
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: popmarket_client
+    restart: always
+    depends_on:
+      - server
+    ports:
+      - '3000:80'
+
+volumes:
+  mongo_data:
